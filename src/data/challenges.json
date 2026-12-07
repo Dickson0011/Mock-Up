@@ -1,0 +1,633 @@
+[
+  {
+    "id": "challenge-debounce",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement debounce(fn, wait)",
+    "difficulty": "medium",
+    "tags": [
+      "closures-scope",
+      "event-loop-async"
+    ],
+    "targetMinutes": 15,
+    "promptMarkdown": "Implement a `debounce(fn, wait)` utility that delays invoking `fn` until after `wait` milliseconds have elapsed since the last time the debounced function was called.",
+    "requirements": [
+      "Delays execution of `fn` by `wait` milliseconds after the most recent invocation.",
+      "Cancels any previously scheduled timer when called again within the wait window.",
+      "Preserves `this` context and forwards all arguments passed to the debounced wrapper.",
+      "Supports optional `cancel()` method on the returned function to clear pending execution."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function debounce(fn, wait = 0) {\n  // TODO: implement trailing debounce preserving 'this' and args\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { debounce } from './index';\n\nconst sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n\ndescribe('debounce', () => {\n  test('invokes fn only once after rapid consecutive calls', async () => {\n    let calls = 0;\n    let lastArg = null;\n    const fn = debounce((val) => {\n      calls += 1;\n      lastArg = val;\n    }, 30);\n\n    fn('a');\n    fn('b');\n    fn('c');\n    expect(calls).toBe(0);\n\n    await sleep(55);\n    expect(calls).toBe(1);\n    expect(lastArg).toBe('c');\n  });\n\n  test('preserves this context and multiple arguments', async () => {\n    const obj = {\n      factor: 3,\n      compute: debounce(function (a, b) {\n        this.result = (a + b) * this.factor;\n      }, 25),\n    };\n\n    obj.compute(2, 4);\n    await sleep(50);\n    expect(obj.result).toBe(18);\n  });\n\n  test('supports cancel() to abort pending invocation', async () => {\n    let called = false;\n    const fn = debounce(() => {\n      called = true;\n    }, 30);\n\n    fn();\n    if (typeof fn.cancel === 'function') {\n      fn.cancel();\n      await sleep(50);\n      expect(called).toBe(false);\n    } else {\n      throw new Error('Expected debounced function to expose .cancel()');\n    }\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function debounce(fn, wait = 0) {\n  let timerId = null;\n\n  function debounced(...args) {\n    const context = this;\n    if (timerId !== null) {\n      clearTimeout(timerId);\n    }\n    timerId = setTimeout(() => {\n      timerId = null;\n      fn.apply(context, args);\n    }, wait);\n  }\n\n  debounced.cancel = () => {\n    if (timerId !== null) {\n      clearTimeout(timerId);\n      timerId = null;\n    }\n  };\n\n  return debounced;\n}\n"
+    },
+    "explanationMarkdown": "Store `timerId` in a closure so each invocation clears any pending timeout via `clearTimeout` before scheduling a new `setTimeout`. Capture `const context = this` inside the non-arrow wrapper function so `fn.apply(context, args)` preserves dynamic method binding.",
+    "complexityNotes": "Time: O(1) per call. Space: O(1) closure state (plus latest argument references while pending).",
+    "studyResources": [
+      {
+        "title": "MDN: Closures",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures",
+        "source": "MDN"
+      },
+      {
+        "title": "MDN: setTimeout()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-throttle",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement throttle(fn, wait)",
+    "difficulty": "medium",
+    "tags": [
+      "closures-scope",
+      "event-loop-async"
+    ],
+    "targetMinutes": 15,
+    "promptMarkdown": "Implement a leading-edge `throttle(fn, wait)` function that invokes `fn` at most once per `wait` milliseconds.",
+    "requirements": [
+      "Executes `fn` immediately on the first call (leading edge).",
+      "Ignores subsequent calls made before `wait` milliseconds have elapsed.",
+      "Allows execution again once the cooldown period completes.",
+      "Preserves `this` context and arguments."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function throttle(fn, wait = 0) {\n  // TODO: implement leading-edge throttle\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { throttle } from './index';\n\nconst sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n\ndescribe('throttle', () => {\n  test('invokes immediately and drops calls during cooldown', async () => {\n    const calls = [];\n    const fn = throttle((x) => calls.push(x), 40);\n\n    fn(1);\n    fn(2);\n    fn(3);\n    expect(calls).toEqual([1]);\n\n    await sleep(60);\n    fn(4);\n    expect(calls).toEqual([1, 4]);\n  });\n\n  test('preserves this binding', () => {\n    const ctx = {\n      count: 0,\n      inc: throttle(function (step) {\n        this.count += step;\n      }, 50),\n    };\n    ctx.inc(5);\n    ctx.inc(10);\n    expect(ctx.count).toBe(5);\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function throttle(fn, wait = 0) {\n  let inCooldown = false;\n\n  return function throttled(...args) {\n    if (inCooldown) return;\n    inCooldown = true;\n    fn.apply(this, args);\n    setTimeout(() => {\n      inCooldown = false;\n    }, wait);\n  };\n}\n"
+    },
+    "explanationMarkdown": "Track a boolean cooldown flag in a closure. When `inCooldown` is `false`, execute `fn.apply(this, args)` immediately, set `inCooldown = true`, and schedule a timer to reset it after `wait` ms.",
+    "complexityNotes": "Time: O(1) per invocation. Space: O(1).",
+    "studyResources": [
+      {
+        "title": "MDN: Function.prototype.apply()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/apply",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-promise-all",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement promiseAll(iterable)",
+    "difficulty": "medium",
+    "tags": [
+      "event-loop-async",
+      "js-builtins-polyfills"
+    ],
+    "targetMinutes": 20,
+    "promptMarkdown": "Build a polyfill `promiseAll(items)` matching `Promise.all` semantics without calling the native `Promise.all` method.",
+    "requirements": [
+      "Resolves immediately with `[]` when passed an empty array.",
+      "Preserves the exact input order of resolved values regardless of settlement timing.",
+      "Handles non-promise primitive values seamlessly via `Promise.resolve`.",
+      "Rejects immediately with the first rejection reason if any input promise rejects."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function promiseAll(iterable) {\n  // TODO: implement Promise.all polyfill\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { promiseAll } from './index';\n\ndescribe('promiseAll', () => {\n  test('resolves empty iterable to []', async () => {\n    const res = await promiseAll([]);\n    expect(res).toEqual([]);\n  });\n\n  test('preserves input order even when slower promise starts first', async () => {\n    const slow = new Promise((r) => setTimeout(() => r('first'), 35));\n    const fast = new Promise((r) => setTimeout(() => r('second'), 5));\n    const res = await promiseAll([slow, fast, 42]);\n    expect(res).toEqual(['first', 'second', 42]);\n  });\n\n  test('rejects immediately on first rejection', async () => {\n    const ok = new Promise((r) => setTimeout(() => r('ok'), 40));\n    const fail = Promise.reject(new Error('boom'));\n    let caught = null;\n    try {\n      await promiseAll([ok, fail]);\n    } catch (err) {\n      caught = err.message;\n    }\n    expect(caught).toBe('boom');\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function promiseAll(iterable) {\n  const items = Array.from(iterable);\n  if (items.length === 0) {\n    return Promise.resolve([]);\n  }\n\n  return new Promise((resolve, reject) => {\n    const results = new Array(items.length);\n    let remaining = items.length;\n\n    items.forEach((item, index) => {\n      Promise.resolve(item).then(\n        (value) => {\n          results[index] = value;\n          remaining -= 1;\n          if (remaining === 0) {\n            resolve(results);\n          }\n        },\n        (reason) => {\n          reject(reason);\n        }\n      );\n    });\n  });\n}\n"
+    },
+    "explanationMarkdown": "Convert the iterable to an array, handle the empty case immediately, and track a `remaining` counter. Store each resolved value at `results[index]` (never `.push()`) so completion timing never scrambles output order.",
+    "complexityNotes": "Time: O(n) setup. Space: O(n) for the output array.",
+    "studyResources": [
+      {
+        "title": "MDN: Promise.all()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-deep-equal",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement deepEqual(a, b)",
+    "difficulty": "medium",
+    "tags": [
+      "js-builtins-polyfills",
+      "prototypes-this"
+    ],
+    "targetMinutes": 20,
+    "promptMarkdown": "Implement `deepEqual(a, b)` to perform structural deep equality across primitives, `NaN`, arrays, and nested plain objects.",
+    "requirements": [
+      "Uses `Object.is` semantics for primitives (treating `NaN` equal to `NaN` and `+0 !== -0` or handling primitives accurately).",
+      "Distinguishes arrays from plain objects (`deepEqual([], {}) === false`) and handles `null` safely.",
+      "Recursively compares nested objects and arrays regardless of object key insertion order.",
+      "Returns `false` when own enumerable key counts differ."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function deepEqual(a, b) {\n  // TODO: implement recursive structural equality\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { deepEqual } from './index';\n\ndescribe('deepEqual', () => {\n  test('handles primitives, null, and NaN', () => {\n    expect(deepEqual(1, 1)).toBe(true);\n    expect(deepEqual(NaN, NaN)).toBe(true);\n    expect(deepEqual(null, {})).toBe(false);\n    expect(deepEqual('a', 'b')).toBe(false);\n  });\n\n  test('compares nested objects regardless of key order', () => {\n    expect(\n      deepEqual({ a: 1, b: { c: 2, d: 3 } }, { b: { d: 3, c: 2 }, a: 1 })\n    ).toBe(true);\n    expect(deepEqual({ a: 1 }, { a: 1, b: undefined })).toBe(false);\n  });\n\n  test('compares arrays and prevents array/object false positives', () => {\n    expect(deepEqual([1, [2, 3]], [1, [2, 3]])).toBe(true);\n    expect(deepEqual([1, 2], [2, 1])).toBe(false);\n    expect(deepEqual([], {})).toBe(false);\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function deepEqual(a, b) {\n  if (Object.is(a, b)) return true;\n\n  if (\n    a === null ||\n    b === null ||\n    typeof a !== 'object' ||\n    typeof b !== 'object'\n  ) {\n    return false;\n  }\n\n  const isArrA = Array.isArray(a);\n  const isArrB = Array.isArray(b);\n  if (isArrA !== isArrB) return false;\n\n  if (isArrA) {\n    if (a.length !== b.length) return false;\n    for (let i = 0; i < a.length; i++) {\n      if (!deepEqual(a[i], b[i])) return false;\n    }\n    return true;\n  }\n\n  const keysA = Object.keys(a);\n  const keysB = Object.keys(b);\n  if (keysA.length !== keysB.length) return false;\n\n  for (const key of keysA) {\n    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;\n    if (!deepEqual(a[key], b[key])) return false;\n  }\n\n  return true;\n}\n"
+    },
+    "explanationMarkdown": "Start with `Object.is(a, b)` to catch identical references, primitives, and `NaN === NaN`. Then guard against `null` and non-objects, ensure `Array.isArray(a) === Array.isArray(b)`, verify equal key lengths, and check `Object.prototype.hasOwnProperty.call(b, key)` before recursing.",
+    "complexityNotes": "Time: O(N) over total nested keys/elements. Space: O(D) call stack where D is nesting depth.",
+    "studyResources": [
+      {
+        "title": "MDN: Object.is()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-event-emitter",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement EventEmitter class",
+    "difficulty": "medium",
+    "tags": [
+      "dom-events",
+      "closures-scope"
+    ],
+    "targetMinutes": 20,
+    "promptMarkdown": "Implement an `EventEmitter` class supporting `on(event, listener)`, `off(event, listener)`, `once(event, listener)`, and `emit(event, ...args)`.",
+    "requirements": [
+      "`on` registers a listener and returns `this` for chaining.",
+      "`emit` invokes all listeners for that event in registration order with `...args` and returns `true` if listeners existed, otherwise `false`.",
+      "`off` removes a specific listener reference (including `once` wrappers if removed before firing).",
+      "`once` invokes the listener at most one time, even if `emit` is called repeatedly."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export class EventEmitter {\n  constructor() {\n    // TODO: initialize listener registry\n  }\n\n  on(event, listener) {}\n\n  off(event, listener) {}\n\n  once(event, listener) {}\n\n  emit(event, ...args) {}\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { EventEmitter } from './index';\n\ndescribe('EventEmitter', () => {\n  test('registers, emits with args, and unregisters listeners', () => {\n    const emitter = new EventEmitter();\n    const received = [];\n    const handler = (a, b) => received.push(a + b);\n\n    emitter.on('sum', handler);\n    expect(emitter.emit('sum', 2, 3)).toBe(true);\n    expect(emitter.emit('missing')).toBe(false);\n\n    emitter.off('sum', handler);\n    expect(emitter.emit('sum', 5, 5)).toBe(false);\n    expect(received).toEqual([5]);\n  });\n\n  test('once fires at most one time and supports off before emit', () => {\n    const emitter = new EventEmitter();\n    let count = 0;\n    const fn = () => {\n      count += 1;\n    };\n    emitter.once('ping', fn);\n    emitter.emit('ping');\n    emitter.emit('ping');\n    expect(count).toBe(1);\n\n    let cancelled = false;\n    const fn2 = () => {\n      cancelled = true;\n    };\n    emitter.once('cancel', fn2);\n    emitter.off('cancel', fn2);\n    emitter.emit('cancel');\n    expect(cancelled).toBe(false);\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export class EventEmitter {\n  constructor() {\n    this.events = new Map();\n  }\n\n  on(event, listener) {\n    if (!this.events.has(event)) {\n      this.events.set(event, []);\n    }\n    this.events.get(event).push(listener);\n    return this;\n  }\n\n  off(event, listener) {\n    const list = this.events.get(event);\n    if (!list) return this;\n    const filtered = list.filter(\n      (fn) => fn !== listener && fn.originalListener !== listener\n    );\n    if (filtered.length === 0) {\n      this.events.delete(event);\n    } else {\n      this.events.set(event, filtered);\n    }\n    return this;\n  }\n\n  once(event, listener) {\n    const wrapper = (...args) => {\n      this.off(event, wrapper);\n      listener.apply(this, args);\n    };\n    wrapper.originalListener = listener;\n    return this.on(event, wrapper);\n  }\n\n  emit(event, ...args) {\n    const list = this.events.get(event);\n    if (!list || list.length === 0) return false;\n    // Snapshot so once() unsubscriptions during emit don't skip subsequent listeners\n    for (const fn of [...list]) {\n      fn.apply(this, args);\n    }\n    return true;\n  }\n}\n"
+    },
+    "explanationMarkdown": "Snapshotting `[...list]` inside `emit` prevents array mutation bugs when `once` removes itself during iteration. Attaching `wrapper.originalListener = listener` lets `off(event, listener)` clean up un-fired `once` listeners too.",
+    "complexityNotes": "Time: O(1) for `on`, O(L) for `off`/`emit` where L is listener count for that event.",
+    "studyResources": [
+      {
+        "title": "MDN: EventTarget",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-curry",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement curry(fn)",
+    "difficulty": "medium",
+    "tags": [
+      "closures-scope",
+      "prototypes-this"
+    ],
+    "targetMinutes": 15,
+    "promptMarkdown": "Implement `curry(fn)` so a function of arity `fn.length` can be called with one or multiple arguments at a time until enough arguments are collected.",
+    "requirements": [
+      "Supports single-arg `curried(1)(2)(3)` and multi-arg `curried(1, 2)(3)` calls.",
+      "Supports calling with zero arguments `curried()()(1, 2, 3)` without crashing.",
+      "Preserves `this` context when invoked as a method."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function curry(fn) {\n  // TODO: implement arity-based curry\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { curry } from './index';\n\ndescribe('curry', () => {\n  test('supports single and multi-argument partial calls', () => {\n    const add3 = (a, b, c) => a + b + c;\n    const curried = curry(add3);\n    expect(curried(1)(2)(3)).toBe(6);\n    expect(curried(1, 2)(3)).toBe(6);\n    expect(curried(1)(2, 3)).toBe(6);\n    expect(curried()(1, 2)()(3)).toBe(6);\n  });\n\n  test('preserves this context', () => {\n    const obj = {\n      base: 10,\n      add: curry(function (a, b) {\n        return this.base + a + b;\n      }),\n    };\n    expect(obj.add(2)(3)).toBe(15);\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function curry(fn) {\n  return function curried(...args) {\n    if (args.length >= fn.length) {\n      return fn.apply(this, args);\n    }\n    return (...nextArgs) => curried.apply(this, [...args, ...nextArgs]);\n  };\n}\n"
+    },
+    "explanationMarkdown": "When accumulated `args.length >= fn.length`, invoke `fn.apply(this, args)`. Otherwise return an arrow function that captures lexical `this` and forwards combined `[...args, ...nextArgs]` back into `curried.apply(this, ...)`.",
+    "complexityNotes": "Time: O(A) across partial calls where A is `fn.length`. Space: O(A).",
+    "studyResources": [
+      {
+        "title": "MDN: Function.length",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/length",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-flatten",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement flatten(array, depth)",
+    "difficulty": "easy",
+    "tags": [
+      "js-builtins-polyfills"
+    ],
+    "targetMinutes": 12,
+    "promptMarkdown": "Implement `flatten(arr, depth = 1)` without using `Array.prototype.flat`, supporting both finite depths and `Infinity`.",
+    "requirements": [
+      "Defaults `depth` to `1`.",
+      "Flattens nested arrays up to `depth` levels deep.",
+      "Does not mutate the input array and preserves non-array elements (including `null` and objects).",
+      "Handles `depth = Infinity` for arbitrary nesting."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function flatten(arr, depth = 1) {\n  // TODO: implement recursive or stack-based flatten\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { flatten } from './index';\n\ndescribe('flatten', () => {\n  test('flattens one level by default', () => {\n    expect(flatten([1, [2, [3, 4]]])).toEqual([1, 2, [3, 4]]);\n  });\n\n  test('respects depth = 0 and depth = Infinity', () => {\n    const input = [1, [2, [3, [4]]]];\n    expect(flatten(input, 0)).toEqual([1, [2, [3, [4]]]]);\n    expect(flatten(input, Infinity)).toEqual([1, 2, 3, 4]);\n  });\n\n  test('preserves non-array values without mutating input', () => {\n    const input = [null, [{ a: 1 }], undefined];\n    expect(flatten(input)).toEqual([null, { a: 1 }, undefined]);\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function flatten(arr, depth = 1) {\n  if (depth <= 0) return arr.slice();\n  const result = [];\n  for (const item of arr) {\n    if (Array.isArray(item)) {\n      result.push(...flatten(item, depth - 1));\n    } else {\n      result.push(item);\n    }\n  }\n  return result;\n}\n"
+    },
+    "explanationMarkdown": "Recurse only when `Array.isArray(item)` and `depth > 0`, decrementing `depth - 1` (`Infinity - 1` remains `Infinity`). Returning `arr.slice()` when `depth <= 0` prevents mutating the caller array.",
+    "complexityNotes": "Time: O(N) total elements visited. Space: O(N + D) for output and recursion stack.",
+    "studyResources": [
+      {
+        "title": "MDN: Array.prototype.flat()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-memoize",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement memoize(fn, resolver)",
+    "difficulty": "medium",
+    "tags": [
+      "closures-scope",
+      "js-builtins-polyfills"
+    ],
+    "targetMinutes": 15,
+    "promptMarkdown": "Create a `memoize(fn, resolver)` higher-order function that caches results in a `Map` and supports an optional custom cache-key `resolver(...args)`.",
+    "requirements": [
+      "Caches return values (including `undefined`, `null`, `0`, and `false`) without re-invoking `fn`.",
+      "Uses `resolver(...args)` if provided, otherwise defaults to a safe multi-argument key.",
+      "Preserves `this` context when invoking `fn`.",
+      "Exposes `.cache` (`Map`) on the memoized function."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function memoize(fn, resolver) {\n  // TODO: implement memoize with .cache Map\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { memoize } from './index';\n\ndescribe('memoize', () => {\n  test('caches falsy return values and avoids duplicate calls', () => {\n    let calls = 0;\n    const fn = memoize((x) => {\n      calls += 1;\n      return x === 0 ? 0 : undefined;\n    });\n\n    expect(fn(0)).toBe(0);\n    expect(fn(0)).toBe(0);\n    expect(fn(1)).toBeUndefined();\n    expect(fn(1)).toBeUndefined();\n    expect(calls).toBe(2);\n  });\n\n  test('supports custom resolver and multi-arg default keys', () => {\n    let calls = 0;\n    const add = memoize((a, b) => {\n      calls += 1;\n      return a + b;\n    });\n    expect(add(1, 2)).toBe(3);\n    expect(add(1, 2)).toBe(3);\n    expect(add(2, 1)).toBe(3);\n    expect(calls).toBe(2);\n\n    let customCalls = 0;\n    const byId = memoize(\n      (user) => {\n        customCalls += 1;\n        return user.name.toUpperCase();\n      },\n      (user) => user.id\n    );\n    expect(byId({ id: 7, name: 'ada' })).toBe('ADA');\n    expect(byId({ id: 7, name: 'different' })).toBe('ADA');\n    expect(customCalls).toBe(1);\n    expect(byId.cache instanceof Map).toBe(true);\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function memoize(fn, resolver) {\n  const cache = new Map();\n\n  function memoized(...args) {\n    const key = resolver ? resolver.apply(this, args) : JSON.stringify(args);\n    if (cache.has(key)) {\n      return cache.get(key);\n    }\n    const result = fn.apply(this, args);\n    cache.set(key, result);\n    return result;\n  }\n\n  memoized.cache = cache;\n  return memoized;\n}\n"
+    },
+    "explanationMarkdown": "Always check `cache.has(key)` rather than truthiness of `cache.get(key)` so cached falsy values (`0`, `false`, `undefined`, `null`) still produce cache hits.",
+    "complexityNotes": "Time: O(1) amortized cache lookup (plus key serialization). Space: O(K) unique keys.",
+    "studyResources": [
+      {
+        "title": "MDN: Map",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-classnames",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement classNames(...args)",
+    "difficulty": "easy",
+    "tags": [
+      "js-builtins-polyfills",
+      "css-layout-cascade"
+    ],
+    "targetMinutes": 12,
+    "promptMarkdown": "Implement a `classNames(...args)` utility (like the popular `clsx`/`classnames` package) that conditionally joins CSS class strings.",
+    "requirements": [
+      "Includes truthy string and non-zero number arguments.",
+      "Ignores `false`, `null`, `undefined`, `0`, and empty strings.",
+      "Flattens arbitrarily nested arrays recursively.",
+      "Includes object keys whose values are truthy."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function classNames(...args) {\n  // TODO: implement classNames utility\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { classNames } from './index';\n\ndescribe('classNames', () => {\n  test('joins strings, numbers, and ignores falsy values', () => {\n    expect(classNames('btn', null, false, undefined, 0, '', 'primary', 2)).toBe(\n      'btn primary 2'\n    );\n  });\n\n  test('handles nested arrays and objects', () => {\n    expect(\n      classNames(\n        'card',\n        ['elevated', ['rounded', false]],\n        { active: true, disabled: false, highlighted: 1 }\n      )\n    ).toBe('card elevated rounded active highlighted');\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function classNames(...args) {\n  const classes = [];\n\n  for (const arg of args) {\n    if (!arg) continue;\n    const type = typeof arg;\n    if (type === 'string' || type === 'number') {\n      classes.push(String(arg));\n    } else if (Array.isArray(arg)) {\n      const inner = classNames(...arg);\n      if (inner) classes.push(inner);\n    } else if (type === 'object') {\n      for (const [key, value] of Object.entries(arg)) {\n        if (value) classes.push(key);\n      }\n    }\n  }\n\n  return classes.join(' ');\n}\n"
+    },
+    "explanationMarkdown": "Skipping falsy primitives early (`if (!arg) continue;`) handles `false`, `null`, `undefined`, `0`, and `\"\"` in one guard. Recursing on arrays and iterating `Object.entries` on objects produces a clean space-joined string.",
+    "complexityNotes": "Time: O(N) total arguments/keys. Space: O(N).",
+    "studyResources": [
+      {
+        "title": "MDN: Object.entries()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/entries",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-deep-clone",
+    "type": "coding",
+    "subtype": "js-utility",
+    "title": "Implement deepClone(value) with Circular Refs",
+    "difficulty": "hard",
+    "tags": [
+      "js-builtins-polyfills",
+      "prototypes-this"
+    ],
+    "targetMinutes": 20,
+    "promptMarkdown": "Implement `deepClone(value)` to recursively clone objects, arrays, `Date`, and `RegExp` instances while safely handling circular references.",
+    "requirements": [
+      "Returns primitives and functions as-is.",
+      "Clones `Date` and `RegExp` instances into independent copies.",
+      "Creates independent deep copies of nested arrays and plain objects.",
+      "Tracks visited objects with a `WeakMap` so circular references do not cause stack overflow."
+    ],
+    "template": "vanilla",
+    "starterFiles": {
+      "/index.js": "export function deepClone(value, seen = new WeakMap()) {\n  // TODO: implement deepClone handling Date, RegExp, Arrays, Objects & circular refs\n}\n"
+    },
+    "testFile": {
+      "path": "/index.test.js",
+      "hidden": false,
+      "code": "import { deepClone } from './index';\n\ndescribe('deepClone', () => {\n  test('clones nested objects, arrays, Date, and RegExp independently', () => {\n    const original = {\n      d: new Date('2025-01-01T00:00:00Z'),\n      r: /abc/gi,\n      arr: [{ n: 1 }],\n    };\n    const cloned = deepClone(original);\n    expect(cloned).not.toBe(original);\n    expect(cloned.d).not.toBe(original.d);\n    expect(cloned.d.getTime()).toBe(original.d.getTime());\n    expect(cloned.r).not.toBe(original.r);\n    expect(cloned.r.source).toBe('abc');\n    expect(cloned.r.flags).toBe('gi');\n\n    cloned.arr[0].n = 99;\n    expect(original.arr[0].n).toBe(1);\n  });\n\n  test('handles circular references safely', () => {\n    const node = { name: 'root' };\n    node.self = node;\n    const copy = deepClone(node);\n    expect(copy).not.toBe(node);\n    expect(copy.self).toBe(copy);\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/index.js": "export function deepClone(value, seen = new WeakMap()) {\n  if (value === null || typeof value !== 'object') {\n    return value;\n  }\n\n  if (value instanceof Date) {\n    return new Date(value.getTime());\n  }\n\n  if (value instanceof RegExp) {\n    return new RegExp(value.source, value.flags);\n  }\n\n  if (seen.has(value)) {\n    return seen.get(value);\n  }\n\n  const clone = Array.isArray(value) ? [] : {};\n  seen.set(value, clone);\n\n  for (const key of Reflect.ownKeys(value)) {\n    const desc = Object.getOwnPropertyDescriptor(value, key);\n    if (desc && desc.enumerable) {\n      clone[key] = deepClone(value[key], seen);\n    }\n  }\n\n  return clone;\n}\n"
+    },
+    "explanationMarkdown": "Registering `seen.set(value, clone)` **before** recursing into child properties is the critical trick: if a descendant references an ancestor, `seen.has(value)` returns the partially constructed `clone` instead of recursing infinitely.",
+    "complexityNotes": "Time: O(N) nodes/edges. Space: O(N) for WeakMap and cloned graph.",
+    "studyResources": [
+      {
+        "title": "MDN: WeakMap",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "challenge-ui-tabs",
+    "type": "coding",
+    "subtype": "ui-component",
+    "title": "Build Accessible Tabs Component",
+    "difficulty": "medium",
+    "tags": [
+      "web-accessibility",
+      "react-hooks-state",
+      "dom-events"
+    ],
+    "targetMinutes": 25,
+    "promptMarkdown": "Build an accessible React `Tabs` component rendered by `App` following the WAI-ARIA Authoring Practices Guide.",
+    "requirements": [
+      "Renders a `role=\"tablist\"` container with `role=\"tab\"` buttons and `role=\"tabpanel\"` content.",
+      "Links each tab and panel via matching `aria-controls` / `id` and `aria-labelledby`, and sets `aria-selected` accurately.",
+      "Implements roving `tabIndex` (`0` on active tab, `-1` on inactive tabs) and ArrowLeft/ArrowRight keyboard switching.",
+      "Clicking a tab displays only that tab panel."
+    ],
+    "template": "react",
+    "starterFiles": {
+      "/App.js": "import React, { useState } from 'react';\nimport './styles.css';\n\nconst DEFAULT_ITEMS = [\n  { id: 'overview', label: 'Overview', content: 'Overview panel content' },\n  { id: 'api', label: 'API', content: 'API reference panel content' },\n  { id: 'examples', label: 'Examples', content: 'Interactive examples panel content' },\n];\n\nexport function Tabs({ items = DEFAULT_ITEMS }) {\n  const [activeIndex, setActiveIndex] = useState(0);\n\n  // TODO: implement accessible tablist, aria-selected, roving tabIndex, ArrowLeft/ArrowRight\n  return (\n    <div className=\"tabs-container\">\n      <div>{items[activeIndex]?.content}</div>\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <main className=\"page\">\n      <Tabs items={DEFAULT_ITEMS} />\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.tabs-list {\n  display: flex;\n  gap: 8px;\n  border-bottom: 1px solid #27272a;\n  margin-bottom: 16px;\n}\n.tab-btn {\n  padding: 8px 14px;\n  background: transparent;\n  color: #a1a1aa;\n  border: none;\n  border-bottom: 2px solid transparent;\n  cursor: pointer;\n}\n.tab-btn[aria-selected=\"true\"] {\n  color: #fafafa;\n  border-bottom-color: #6366f1;\n}\n.tab-panel {\n  padding: 12px;\n  background: #111114;\n  border: 1px solid #27272a;\n  border-radius: 6px;\n}\n"
+    },
+    "testFile": {
+      "path": "/App.test.js",
+      "hidden": false,
+      "code": "import React from 'react';\nimport { render, screen, fireEvent } from '@testing-library/react';\nimport App from './App';\n\ndescribe('Accessible Tabs', () => {\n  test('renders tablist, tabs, and switches panel on click', () => {\n    render(<App />);\n    const tablist = screen.getByRole('tablist');\n    expect(tablist).toBeTruthy();\n\n    const tabs = screen.getAllByRole('tab');\n    expect(tabs.length).toBe(3);\n    expect(tabs[0].getAttribute('aria-selected')).toBe('true');\n    expect(tabs[1].getAttribute('aria-selected')).toBe('false');\n    expect(tabs[0].getAttribute('tabindex')).toBe('0');\n    expect(tabs[1].getAttribute('tabindex')).toBe('-1');\n\n    fireEvent.click(tabs[1]);\n    expect(tabs[1].getAttribute('aria-selected')).toBe('true');\n    const panel = screen.getByRole('tabpanel');\n    expect(panel.textContent).toContain('API reference panel content');\n  });\n\n  test('navigates between tabs using ArrowRight and ArrowLeft', () => {\n    render(<App />);\n    const tabs = screen.getAllByRole('tab');\n    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });\n    expect(tabs[1].getAttribute('aria-selected')).toBe('true');\n\n    fireEvent.keyDown(tabs[1], { key: 'ArrowLeft' });\n    expect(tabs[0].getAttribute('aria-selected')).toBe('true');\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/App.js": "import React, { useRef, useState } from 'react';\nimport './styles.css';\n\nconst DEFAULT_ITEMS = [\n  { id: 'overview', label: 'Overview', content: 'Overview panel content' },\n  { id: 'api', label: 'API', content: 'API reference panel content' },\n  { id: 'examples', label: 'Examples', content: 'Interactive examples panel content' },\n];\n\nexport function Tabs({ items = DEFAULT_ITEMS }) {\n  const [activeIndex, setActiveIndex] = useState(0);\n  const tabRefs = useRef([]);\n\n  function selectIndex(nextIndex) {\n    const wrapped = (nextIndex + items.length) % items.length;\n    setActiveIndex(wrapped);\n    tabRefs.current[wrapped]?.focus();\n  }\n\n  function handleKeyDown(e, index) {\n    if (e.key === 'ArrowRight') {\n      e.preventDefault();\n      selectIndex(index + 1);\n    } else if (e.key === 'ArrowLeft') {\n      e.preventDefault();\n      selectIndex(index - 1);\n    } else if (e.key === 'Home') {\n      e.preventDefault();\n      selectIndex(0);\n    } else if (e.key === 'End') {\n      e.preventDefault();\n      selectIndex(items.length - 1);\n    }\n  }\n\n  const activeItem = items[activeIndex];\n\n  return (\n    <div className=\"tabs-container\">\n      <div className=\"tabs-list\" role=\"tablist\" aria-label=\"Documentation sections\">\n        {items.map((item, idx) => {\n          const isSelected = idx === activeIndex;\n          return (\n            <button\n              key={item.id}\n              ref={(el) => {\n                tabRefs.current[idx] = el;\n              }}\n              id={`tab-${item.id}`}\n              type=\"button\"\n              role=\"tab\"\n              aria-selected={isSelected}\n              aria-controls={`panel-${item.id}`}\n              tabIndex={isSelected ? 0 : -1}\n              className=\"tab-btn\"\n              onClick={() => setActiveIndex(idx)}\n              onKeyDown={(e) => handleKeyDown(e, idx)}\n            >\n              {item.label}\n            </button>\n          );\n        })}\n      </div>\n\n      {activeItem && (\n        <div\n          id={`panel-${activeItem.id}`}\n          role=\"tabpanel\"\n          aria-labelledby={`tab-${activeItem.id}`}\n          tabIndex={0}\n          className=\"tab-panel\"\n        >\n          {activeItem.content}\n        </div>\n      )}\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <main className=\"page\">\n      <Tabs items={DEFAULT_ITEMS} />\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.tabs-list {\n  display: flex;\n  gap: 8px;\n  border-bottom: 1px solid #27272a;\n  margin-bottom: 16px;\n}\n.tab-btn {\n  padding: 8px 14px;\n  background: transparent;\n  color: #a1a1aa;\n  border: none;\n  border-bottom: 2px solid transparent;\n  cursor: pointer;\n}\n.tab-btn[aria-selected=\"true\"] {\n  color: #fafafa;\n  border-bottom-color: #6366f1;\n}\n.tab-panel {\n  padding: 12px;\n  background: #111114;\n  border: 1px solid #27272a;\n  border-radius: 6px;\n}\n"
+    },
+    "explanationMarkdown": "Following WAI-ARIA Tabs Pattern, only the active tab gets `tabIndex={0}` while inactive tabs receive `tabIndex={-1}` (roving tabindex). `ArrowRight` / `ArrowLeft` wrap cleanly using `(index + length) % length` and move DOM focus via refs.",
+    "complexityNotes": "Focus management uses O(1) ref indexing and avoids unnecessary hidden panel re-renders.",
+    "studyResources": [
+      {
+        "title": "MDN: ARIA tab role",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/tab_role",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "sadanandpai/frontend-mini-challenges"
+  },
+  {
+    "id": "challenge-ui-accordion",
+    "type": "coding",
+    "subtype": "ui-component",
+    "title": "Build Accessible Accordion Component",
+    "difficulty": "easy",
+    "tags": [
+      "web-accessibility",
+      "react-hooks-state",
+      "css-layout-cascade"
+    ],
+    "targetMinutes": 20,
+    "promptMarkdown": "Build an accessible `Accordion` component rendered by `App` supporting single-open mode by default and an optional `allowMultiple` prop.",
+    "requirements": [
+      "Each trigger is a `<button>` with `aria-expanded` (`\"true\"` / `\"false\"`) and `aria-controls` pointing to its region id.",
+      "Clicking an item toggles its panel open/closed.",
+      "When `allowMultiple` is false (default), opening a second item closes the first."
+    ],
+    "template": "react",
+    "starterFiles": {
+      "/App.js": "import React, { useState } from 'react';\nimport './styles.css';\n\nconst SECTIONS = [\n  { id: 's1', title: 'What is a closure?', body: 'A closure bundles a function with its lexical environment.' },\n  { id: 's2', title: 'What is the event loop?', body: 'It coordinates call stack execution with task and microtask queues.' },\n  { id: 's3', title: 'What is ARIA?', body: 'Accessible Rich Internet Applications attributes add semantics for assistive tech.' },\n];\n\nexport function Accordion({ sections = SECTIONS, allowMultiple = false }) {\n  // TODO: manage openIds state and render accessible trigger buttons + panels\n  return <div className=\"accordion\" />;\n}\n\nexport default function App() {\n  return (\n    <main className=\"page\">\n      <Accordion sections={SECTIONS} />\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.accordion {\n  border: 1px solid #27272a;\n  border-radius: 8px;\n  overflow: hidden;\n}\n.accordion-item + .accordion-item {\n  border-top: 1px solid #27272a;\n}\n.accordion-trigger {\n  width: 100%;\n  text-align: left;\n  padding: 12px 16px;\n  background: #111114;\n  color: #fafafa;\n  border: none;\n  cursor: pointer;\n  display: flex;\n  justify-content: space-between;\n}\n.accordion-panel {\n  padding: 12px 16px;\n  background: #18181b;\n  color: #a1a1aa;\n}\n"
+    },
+    "testFile": {
+      "path": "/App.test.js",
+      "hidden": false,
+      "code": "import React from 'react';\nimport { render, screen, fireEvent } from '@testing-library/react';\nimport App, { Accordion } from './App';\n\ndescribe('Accordion', () => {\n  test('toggles sections and closes previous in single mode', () => {\n    render(<App />);\n    const btn1 = screen.getByRole('button', { name: /closure/i });\n    const btn2 = screen.getByRole('button', { name: /event loop/i });\n\n    expect(btn1.getAttribute('aria-expanded')).toBe('false');\n    fireEvent.click(btn1);\n    expect(btn1.getAttribute('aria-expanded')).toBe('true');\n    expect(screen.getByText(/lexical environment/i)).toBeTruthy();\n\n    fireEvent.click(btn2);\n    expect(btn1.getAttribute('aria-expanded')).toBe('false');\n    expect(btn2.getAttribute('aria-expanded')).toBe('true');\n  });\n\n  test('supports allowMultiple mode', () => {\n    render(\n      <Accordion\n        allowMultiple\n        sections={[\n          { id: 'a', title: 'First', body: 'First body' },\n          { id: 'b', title: 'Second', body: 'Second body' },\n        ]}\n      />\n    );\n    fireEvent.click(screen.getByRole('button', { name: /First/i }));\n    fireEvent.click(screen.getByRole('button', { name: /Second/i }));\n    expect(screen.getByText('First body')).toBeTruthy();\n    expect(screen.getByText('Second body')).toBeTruthy();\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/App.js": "import React, { useState } from 'react';\nimport './styles.css';\n\nconst SECTIONS = [\n  { id: 's1', title: 'What is a closure?', body: 'A closure bundles a function with its lexical environment.' },\n  { id: 's2', title: 'What is the event loop?', body: 'It coordinates call stack execution with task and microtask queues.' },\n  { id: 's3', title: 'What is ARIA?', body: 'Accessible Rich Internet Applications attributes add semantics for assistive tech.' },\n];\n\nexport function Accordion({ sections = SECTIONS, allowMultiple = false }) {\n  const [openIds, setOpenIds] = useState([]);\n\n  function toggle(id) {\n    setOpenIds((prev) => {\n      const isOpen = prev.includes(id);\n      if (allowMultiple) {\n        return isOpen ? prev.filter((item) => item !== id) : [...prev, id];\n      }\n      return isOpen ? [] : [id];\n    });\n  }\n\n  return (\n    <div className=\"accordion\">\n      {sections.map((section) => {\n        const isOpen = openIds.includes(section.id);\n        const panelId = `acc-panel-${section.id}`;\n        const btnId = `acc-btn-${section.id}`;\n        return (\n          <div key={section.id} className=\"accordion-item\">\n            <button\n              id={btnId}\n              type=\"button\"\n              className=\"accordion-trigger\"\n              aria-expanded={isOpen}\n              aria-controls={panelId}\n              onClick={() => toggle(section.id)}\n            >\n              <span>{section.title}</span>\n              <span aria-hidden=\"true\">{isOpen ? '-' : '+'}</span>\n            </button>\n            {isOpen && (\n              <div\n                id={panelId}\n                role=\"region\"\n                aria-labelledby={btnId}\n                className=\"accordion-panel\"\n              >\n                {section.body}\n              </div>\n            )}\n          </div>\n        );\n      })}\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <main className=\"page\">\n      <Accordion sections={SECTIONS} />\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.accordion {\n  border: 1px solid #27272a;\n  border-radius: 8px;\n  overflow: hidden;\n}\n.accordion-item + .accordion-item {\n  border-top: 1px solid #27272a;\n}\n.accordion-trigger {\n  width: 100%;\n  text-align: left;\n  padding: 12px 16px;\n  background: #111114;\n  color: #fafafa;\n  border: none;\n  cursor: pointer;\n  display: flex;\n  justify-content: space-between;\n}\n.accordion-panel {\n  padding: 12px 16px;\n  background: #18181b;\n  color: #a1a1aa;\n}\n"
+    },
+    "explanationMarkdown": "Storing an array of `openIds` unifies single-select (`isOpen ? [] : [id]`) and `allowMultiple` (`prev.filter` vs `[...prev, id]`) without duplicated state variables.",
+    "complexityNotes": "O(N) sections rendered; semantic `<button>` handles Space/Enter natively.",
+    "studyResources": [
+      {
+        "title": "MDN: aria-expanded",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-expanded",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "sadanandpai/frontend-mini-challenges"
+  },
+  {
+    "id": "challenge-ui-modal",
+    "type": "coding",
+    "subtype": "ui-component",
+    "title": "Build Accessible Modal Dialog",
+    "difficulty": "medium",
+    "tags": [
+      "web-accessibility",
+      "dom-events",
+      "react-hooks-state"
+    ],
+    "targetMinutes": 25,
+    "promptMarkdown": "Build an accessible `Modal` dialog triggered from `App` with backdrop click dismissal, `Escape` key dismissal, and proper ARIA dialog attributes.",
+    "requirements": [
+      "Renders with `role=\"dialog\"`, `aria-modal=\"true\"`, and `aria-labelledby` linked to the modal heading.",
+      "Pressing `Escape` closes an open modal.",
+      "Clicking the backdrop closes the modal, while clicking inside the dialog surface does NOT close it.",
+      "Includes an accessible Close button."
+    ],
+    "template": "react",
+    "starterFiles": {
+      "/App.js": "import React, { useEffect, useState } from 'react';\nimport './styles.css';\n\nexport function Modal({ isOpen, onClose, title, children }) {\n  if (!isOpen) return null;\n  // TODO: implement Escape listener, backdrop click close, role=\"dialog\", aria-modal=\"true\"\n  return <div>{children}</div>;\n}\n\nexport default function App() {\n  const [open, setOpen] = useState(false);\n  return (\n    <main className=\"page\">\n      <button type=\"button\" onClick={() => setOpen(true)}>\n        Open Modal\n      </button>\n      <Modal isOpen={open} onClose={() => setOpen(false)} title=\"Confirm Action\">\n        <p>Are you sure you want to proceed?</p>\n      </Modal>\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.modal-backdrop {\n  position: fixed;\n  inset: 0;\n  background: rgba(0, 0, 0, 0.7);\n  display: grid;\n  place-items: center;\n}\n.modal-dialog {\n  width: 360px;\n  background: #111114;\n  border: 1px solid #27272a;\n  border-radius: 8px;\n  padding: 16px;\n}\n"
+    },
+    "testFile": {
+      "path": "/App.test.js",
+      "hidden": false,
+      "code": "import React from 'react';\nimport { render, screen, fireEvent } from '@testing-library/react';\nimport App from './App';\n\ndescribe('Accessible Modal', () => {\n  test('opens with dialog semantics and closes on Close button', () => {\n    render(<App />);\n    expect(screen.queryByRole('dialog')).toBeNull();\n\n    fireEvent.click(screen.getByRole('button', { name: /open modal/i }));\n    const dialog = screen.getByRole('dialog');\n    expect(dialog.getAttribute('aria-modal')).toBe('true');\n\n    fireEvent.click(screen.getByRole('button', { name: /close/i }));\n    expect(screen.queryByRole('dialog')).toBeNull();\n  });\n\n  test('closes on Escape and backdrop click, but not inner click', () => {\n    render(<App />);\n    fireEvent.click(screen.getByRole('button', { name: /open modal/i }));\n\n    const dialog = screen.getByRole('dialog');\n    fireEvent.click(dialog);\n    expect(screen.queryByRole('dialog')).toBeTruthy();\n\n    fireEvent.keyDown(document, { key: 'Escape' });\n    expect(screen.queryByRole('dialog')).toBeNull();\n\n    fireEvent.click(screen.getByRole('button', { name: /open modal/i }));\n    const backdrop = screen.getByTestId('modal-backdrop');\n    fireEvent.click(backdrop);\n    expect(screen.queryByRole('dialog')).toBeNull();\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/App.js": "import React, { useEffect, useState } from 'react';\nimport './styles.css';\n\nexport function Modal({ isOpen, onClose, title, children }) {\n  useEffect(() => {\n    if (!isOpen) return;\n    function onKeyDown(e) {\n      if (e.key === 'Escape') {\n        onClose();\n      }\n    }\n    document.addEventListener('keydown', onKeyDown);\n    return () => document.removeEventListener('keydown', onKeyDown);\n  }, [isOpen, onClose]);\n\n  if (!isOpen) return null;\n\n  return (\n    <div\n      className=\"modal-backdrop\"\n      data-testid=\"modal-backdrop\"\n      onClick={onClose}\n    >\n      <div\n        className=\"modal-dialog\"\n        role=\"dialog\"\n        aria-modal=\"true\"\n        aria-labelledby=\"modal-heading\"\n        onClick={(e) => e.stopPropagation()}\n      >\n        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>\n          <h2 id=\"modal-heading\">{title}</h2>\n          <button type=\"button\" aria-label=\"Close modal\" onClick={onClose}>\n            Close\n          </button>\n        </div>\n        <div>{children}</div>\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  const [open, setOpen] = useState(false);\n  return (\n    <main className=\"page\">\n      <button type=\"button\" onClick={() => setOpen(true)}>\n        Open Modal\n      </button>\n      <Modal isOpen={open} onClose={() => setOpen(false)} title=\"Confirm Action\">\n        <p>Are you sure you want to proceed?</p>\n      </Modal>\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.modal-backdrop {\n  position: fixed;\n  inset: 0;\n  background: rgba(0, 0, 0, 0.7);\n  display: grid;\n  place-items: center;\n}\n.modal-dialog {\n  width: 360px;\n  background: #111114;\n  border: 1px solid #27272a;\n  border-radius: 8px;\n  padding: 16px;\n}\n"
+    },
+    "explanationMarkdown": "Calling `e.stopPropagation()` on the dialog container stops clicks inside the dialog from bubbling up to the backdrop overlay, while the `useEffect` cleanup removes the `document` Escape listener whenever the modal closes or unmounts.",
+    "complexityNotes": "Clean event listener lifecycle prevents memory leaks across repeated open/close cycles.",
+    "studyResources": [
+      {
+        "title": "MDN: ARIA dialog role",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/dialog_role",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-reactjs-interview-questions"
+  },
+  {
+    "id": "challenge-ui-autocomplete",
+    "type": "coding",
+    "subtype": "ui-component",
+    "title": "Build Accessible Autocomplete Combobox",
+    "difficulty": "hard",
+    "tags": [
+      "react-hooks-state",
+      "dom-events",
+      "web-accessibility"
+    ],
+    "targetMinutes": 30,
+    "promptMarkdown": "Build an accessible `Autocomplete` combobox that filters options case-insensitively as the user types and supports keyboard navigation (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`).",
+    "requirements": [
+      "Input carries `role=\"combobox\"` and `aria-expanded` reflecting dropdown visibility.",
+      "Suggestions render inside `role=\"listbox\"` with `role=\"option\"` items.",
+      "Pressing `ArrowDown`/`ArrowUp` updates the highlighted option (`aria-selected`), and `Enter` selects it into the input.",
+      "Pressing `Escape` closes the dropdown."
+    ],
+    "template": "react",
+    "starterFiles": {
+      "/App.js": "import React, { useState } from 'react';\nimport './styles.css';\n\nconst FRAMEWORKS = ['React', 'Next.js', 'Remix', 'SvelteKit', 'SolidStart', 'Astro'];\n\nexport function Autocomplete({ options = FRAMEWORKS }) {\n  const [query, setQuery] = useState('');\n  // TODO: implement filtering, listbox/option roles, and keyboard navigation\n  return (\n    <div className=\"autocomplete\">\n      <input\n        role=\"combobox\"\n        aria-expanded={false}\n        value={query}\n        onChange={(e) => setQuery(e.target.value)}\n        placeholder=\"Search frameworks...\"\n      />\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <main className=\"page\">\n      <Autocomplete options={FRAMEWORKS} />\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.autocomplete {\n  width: 280px;\n  position: relative;\n}\n.autocomplete input {\n  width: 100%;\n  padding: 8px 12px;\n  background: #111114;\n  color: #fafafa;\n  border: 1px solid #27272a;\n  border-radius: 6px;\n}\n.listbox {\n  margin-top: 4px;\n  padding: 4px;\n  list-style: none;\n  background: #111114;\n  border: 1px solid #27272a;\n  border-radius: 6px;\n}\n.option {\n  padding: 6px 10px;\n  cursor: pointer;\n  border-radius: 4px;\n}\n.option[aria-selected=\"true\"] {\n  background: #6366f1;\n  color: #ffffff;\n}\n"
+    },
+    "testFile": {
+      "path": "/App.test.js",
+      "hidden": false,
+      "code": "import React from 'react';\nimport { render, screen, fireEvent } from '@testing-library/react';\nimport App from './App';\n\ndescribe('Autocomplete Combobox', () => {\n  test('filters options and selects via keyboard', () => {\n    render(<App />);\n    const input = screen.getByRole('combobox');\n\n    fireEvent.change(input, { target: { value: 're' } });\n    expect(input.getAttribute('aria-expanded')).toBe('true');\n\n    const options = screen.getAllByRole('option');\n    expect(options.map((o) => o.textContent)).toEqual(['React', 'Remix']);\n\n    fireEvent.keyDown(input, { key: 'ArrowDown' });\n    fireEvent.keyDown(input, { key: 'ArrowDown' });\n    expect(options[1].getAttribute('aria-selected')).toBe('true');\n\n    fireEvent.keyDown(input, { key: 'Enter' });\n    expect(input.value).toBe('Remix');\n    expect(screen.queryByRole('listbox')).toBeNull();\n  });\n\n  test('closes dropdown on Escape', () => {\n    render(<App />);\n    const input = screen.getByRole('combobox');\n    fireEvent.change(input, { target: { value: 'a' } });\n    expect(screen.getByRole('listbox')).toBeTruthy();\n\n    fireEvent.keyDown(input, { key: 'Escape' });\n    expect(screen.queryByRole('listbox')).toBeNull();\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/App.js": "import React, { useState } from 'react';\nimport './styles.css';\n\nconst FRAMEWORKS = ['React', 'Next.js', 'Remix', 'SvelteKit', 'SolidStart', 'Astro'];\n\nexport function Autocomplete({ options = FRAMEWORKS }) {\n  const [query, setQuery] = useState('');\n  const [isOpen, setIsOpen] = useState(false);\n  const [activeIndex, setActiveIndex] = useState(-1);\n\n  const filtered = options.filter((opt) =>\n    opt.toLowerCase().includes(query.trim().toLowerCase())\n  );\n\n  const showList = isOpen && filtered.length > 0;\n\n  function selectOption(value) {\n    setQuery(value);\n    setIsOpen(false);\n    setActiveIndex(-1);\n  }\n\n  function handleKeyDown(e) {\n    if (e.key === 'ArrowDown') {\n      e.preventDefault();\n      setIsOpen(true);\n      setActiveIndex((prev) => (prev + 1) % filtered.length);\n    } else if (e.key === 'ArrowUp') {\n      e.preventDefault();\n      setIsOpen(true);\n      setActiveIndex((prev) => (prev <= 0 ? filtered.length - 1 : prev - 1));\n    } else if (e.key === 'Enter' && showList && activeIndex >= 0) {\n      e.preventDefault();\n      selectOption(filtered[activeIndex]);\n    } else if (e.key === 'Escape') {\n      setIsOpen(false);\n      setActiveIndex(-1);\n    }\n  }\n\n  return (\n    <div className=\"autocomplete\">\n      <input\n        role=\"combobox\"\n        aria-expanded={showList}\n        aria-autocomplete=\"list\"\n        aria-controls=\"ac-listbox\"\n        value={query}\n        onChange={(e) => {\n          setQuery(e.target.value);\n          setIsOpen(true);\n          setActiveIndex(-1);\n        }}\n        onKeyDown={handleKeyDown}\n        placeholder=\"Search frameworks...\"\n      />\n      {showList && (\n        <ul id=\"ac-listbox\" role=\"listbox\" className=\"listbox\">\n          {filtered.map((opt, idx) => (\n            <li\n              key={opt}\n              role=\"option\"\n              aria-selected={idx === activeIndex}\n              className=\"option\"\n              onMouseDown={(e) => {\n                e.preventDefault();\n                selectOption(opt);\n              }}\n            >\n              {opt}\n            </li>\n          ))}\n        </ul>\n      )}\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <main className=\"page\">\n      <Autocomplete options={FRAMEWORKS} />\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.autocomplete {\n  width: 280px;\n  position: relative;\n}\n.autocomplete input {\n  width: 100%;\n  padding: 8px 12px;\n  background: #111114;\n  color: #fafafa;\n  border: 1px solid #27272a;\n  border-radius: 6px;\n}\n.listbox {\n  margin-top: 4px;\n  padding: 4px;\n  list-style: none;\n  background: #111114;\n  border: 1px solid #27272a;\n  border-radius: 6px;\n}\n.option {\n  padding: 6px 10px;\n  cursor: pointer;\n  border-radius: 4px;\n}\n.option[aria-selected=\"true\"] {\n  background: #6366f1;\n  color: #ffffff;\n}\n"
+    },
+    "explanationMarkdown": "Keep keyboard focus on the `<input role=\"combobox\">` while tracking `activeIndex` in state for `aria-selected` highlighting. Using `onMouseDown` with `preventDefault()` on options avoids input blur racing with click selection.",
+    "complexityNotes": "O(N) case-insensitive substring filter per keystroke; reset `activeIndex` whenever `query` changes.",
+    "studyResources": [
+      {
+        "title": "MDN: ARIA combobox role",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/combobox_role",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "sadanandpai/frontend-mini-challenges"
+  },
+  {
+    "id": "challenge-ui-star-rating",
+    "type": "coding",
+    "subtype": "ui-component",
+    "title": "Build Accessible Star Rating Widget",
+    "difficulty": "easy",
+    "tags": [
+      "react-hooks-state",
+      "web-accessibility",
+      "css-layout-cascade"
+    ],
+    "targetMinutes": 15,
+    "promptMarkdown": "Build an interactive 5-star `StarRating` component with hover preview, click selection, and radio-group accessibility semantics.",
+    "requirements": [
+      "Container uses `role=\"radiogroup\"` and each star button uses `role=\"radio\"` with `aria-checked` and descriptive `aria-label` (e.g., `\"3 stars\"`).",
+      "Clicking a star locks in the selected rating.",
+      "Hovering previews stars up to the hovered index and resets to the selected rating on mouse leave."
+    ],
+    "template": "react",
+    "starterFiles": {
+      "/App.js": "import React, { useState } from 'react';\nimport './styles.css';\n\nexport function StarRating({ max = 5, initialRating = 0 }) {\n  const [rating, setRating] = useState(initialRating);\n  // TODO: implement hover preview, click selection, role=\"radiogroup\", role=\"radio\"\n  return <div />;\n}\n\nexport default function App() {\n  return (\n    <main className=\"page\">\n      <StarRating max={5} initialRating={2} />\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.star-group {\n  display: inline-flex;\n  gap: 6px;\n}\n.star-btn {\n  background: transparent;\n  border: none;\n  font-size: 24px;\n  cursor: pointer;\n  color: #3f3f46;\n}\n.star-btn.filled {\n  color: #f59e0b;\n}\n"
+    },
+    "testFile": {
+      "path": "/App.test.js",
+      "hidden": false,
+      "code": "import React from 'react';\nimport { render, screen, fireEvent } from '@testing-library/react';\nimport App from './App';\n\ndescribe('StarRating', () => {\n  test('renders radiogroup with 5 stars and updates aria-checked on click', () => {\n    render(<App />);\n    expect(screen.getByRole('radiogroup')).toBeTruthy();\n    const stars = screen.getAllByRole('radio');\n    expect(stars.length).toBe(5);\n    expect(stars[1].getAttribute('aria-checked')).toBe('true');\n\n    fireEvent.click(stars[3]);\n    expect(stars[3].getAttribute('aria-checked')).toBe('true');\n    expect(stars[1].getAttribute('aria-checked')).toBe('false');\n  });\n\n  test('shows hover preview and reverts on mouseLeave', () => {\n    render(<App />);\n    const group = screen.getByRole('radiogroup');\n    const stars = screen.getAllByRole('radio');\n\n    fireEvent.mouseEnter(stars[4]);\n    expect(stars[4].className).toContain('filled');\n\n    fireEvent.mouseLeave(group);\n    expect(stars[4].className).not.toContain('filled');\n    expect(stars[1].className).toContain('filled');\n  });\n});\n"
+    },
+    "solutionFiles": {
+      "/App.js": "import React, { useState } from 'react';\nimport './styles.css';\n\nexport function StarRating({ max = 5, initialRating = 0 }) {\n  const [rating, setRating] = useState(initialRating);\n  const [hovered, setHovered] = useState(0);\n\n  const displayRating = hovered || rating;\n\n  return (\n    <div\n      className=\"star-group\"\n      role=\"radiogroup\"\n      aria-label=\"Star rating\"\n      onMouseLeave={() => setHovered(0)}\n    >\n      {Array.from({ length: max }, (_, idx) => {\n        const value = idx + 1;\n        const isFilled = value <= displayRating;\n        return (\n          <button\n            key={value}\n            type=\"button\"\n            role=\"radio\"\n            aria-checked={rating === value}\n            aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`}\n            className={`star-btn${isFilled ? ' filled' : ''}`}\n            onClick={() => setRating(value)}\n            onMouseEnter={() => setHovered(value)}\n          >\n            ★\n          </button>\n        );\n      })}\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <main className=\"page\">\n      <StarRating max={5} initialRating={2} />\n    </main>\n  );\n}\n",
+      "/styles.css": ".page {\n  font-family: system-ui, sans-serif;\n  padding: 20px;\n  background: #09090b;\n  color: #fafafa;\n  min-height: 100vh;\n}\n.star-group {\n  display: inline-flex;\n  gap: 6px;\n}\n.star-btn {\n  background: transparent;\n  border: none;\n  font-size: 24px;\n  cursor: pointer;\n  color: #3f3f46;\n}\n.star-btn.filled {\n  color: #f59e0b;\n}\n"
+    },
+    "explanationMarkdown": "Deriving `displayRating = hovered || rating` separates visual preview state (`hovered`) from committed selection (`rating`), while `onMouseLeave` on the parent `radiogroup` avoids flicker when moving the cursor across gaps between star buttons.",
+    "complexityNotes": "Time: O(max) render. Space: O(1) state.",
+    "studyResources": [
+      {
+        "title": "MDN: ARIA radio role",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/radio_role",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "sadanandpai/frontend-mini-challenges"
+  }
+]

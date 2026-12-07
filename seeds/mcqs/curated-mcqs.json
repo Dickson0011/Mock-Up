@@ -1,0 +1,638 @@
+[
+  {
+    "id": "curated-react-001",
+    "type": "mcq",
+    "title": "useEffect cleanup execution timing",
+    "difficulty": "medium",
+    "tags": ["react-hooks-state", "react-rendering-perf"],
+    "targetSeconds": 75,
+    "promptMarkdown": "Given the component below, when `count` updates from `0` to `1`, what is logged to the console in order?",
+    "codeSnippet": {
+      "language": "jsx",
+      "code": "function Counter({ count }) {\n  useEffect(() => {\n    console.log('effect:', count);\n    return () => console.log('cleanup:', count);\n  }, [count]);\n  return <span>{count}</span>;\n}"
+    },
+    "options": [
+      "`effect: 1`, then `cleanup: 0`",
+      "`cleanup: 0`, then `effect: 1`",
+      "`cleanup: 1`, then `effect: 1`",
+      "`effect: 1` only (`cleanup` runs only on unmount)"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "React runs the previous render's `useEffect` cleanup function **before** executing the new effect on every re-render where dependencies changed, as well as on unmount. Because the cleanup closes over the render when it was created, it logs `cleanup: 0` first, followed by `effect: 1`.",
+    "studyResources": [
+      {
+        "title": "React Docs: Synchronizing with Effects",
+        "url": "https://react.dev/learn/synchronizing-with-effects",
+        "source": "React Docs"
+      }
+    ],
+    "sourceRepo": "sudheerj/reactjs-interview-questions"
+  },
+  {
+    "id": "curated-react-002",
+    "type": "mcq",
+    "title": "Automatic state batching in React 18",
+    "difficulty": "medium",
+    "tags": ["react-hooks-state", "react-rendering-perf"],
+    "targetSeconds": 90,
+    "promptMarkdown": "In React 18+, how many times does `Profile` re-render when `handleLoad` resolves inside `setTimeout`?",
+    "codeSnippet": {
+      "language": "jsx",
+      "code": "function Profile() {\n  const [name, setName] = useState('');\n  const [loaded, setLoaded] = useState(false);\n\n  function handleLoad() {\n    setTimeout(() => {\n      setName('Ada');\n      setLoaded(true);\n    }, 100);\n  }\n  return <button onClick={handleLoad}>{name}</button>;\n}"
+    },
+    "options": [
+      "Twice, because updates inside `setTimeout` are outside React event handlers",
+      "Once, because React 18 batches state updates inside timeouts, promises, and native events",
+      "Three times, including an intermediate null commit",
+      "Zero times unless `flushSync` is called"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "Starting in React 18 (`createRoot`), **automatic batching** groups state updates across timeouts, promises, and native event listeners into a single re-render.",
+    "studyResources": [
+      {
+        "title": "React Docs: Queueing a Series of State Updates",
+        "url": "https://react.dev/learn/queueing-a-series-of-state-updates",
+        "source": "React Docs"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-reactjs-interview-questions"
+  },
+  {
+    "id": "curated-react-003",
+    "type": "mcq",
+    "title": "Stale closure inside setInterval with useEffect",
+    "difficulty": "medium",
+    "tags": ["react-hooks-state", "closures-scope"],
+    "targetSeconds": 90,
+    "promptMarkdown": "What happens in the component below after 3 seconds if `count` starts at `0`?",
+    "codeSnippet": {
+      "language": "jsx",
+      "code": "function Ticker() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    const id = setInterval(() => {\n      setCount(count + 1);\n    }, 1000);\n    return () => clearInterval(id);\n  }, []);\n  return <div>{count}</div>;\n}"
+    },
+    "options": [
+      "Displays `3`",
+      "Displays `1` and stays stuck at `1`",
+      "Throws an infinite loop warning",
+      "Displays `0` forever"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "With an empty dependency array `[]`, the `useEffect` callback only runs on mount and closes over the initial `count` (`0`). Every interval tick calls `setCount(0 + 1)`. Using the functional updater `setCount(c => c + 1)` fixes the stale closure.",
+    "studyResources": [
+      {
+        "title": "React Docs: Removing Effect Dependencies",
+        "url": "https://react.dev/learn/removing-effect-dependencies",
+        "source": "React Docs"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-reactjs-interview-questions"
+  },
+  {
+    "id": "curated-react-004",
+    "type": "mcq",
+    "title": "Why array index keys break stateful lists",
+    "difficulty": "easy",
+    "tags": ["react-rendering-perf", "react-hooks-state"],
+    "targetSeconds": 75,
+    "promptMarkdown": "What bug occurs when rendering editable `<input>` rows using `key={index}` and prepending a new item to the start of the array?",
+    "options": [
+      "React refuses to render and throws a runtime exception",
+      "Uncontrolled input DOM values and local row state shift onto the wrong data items",
+      "All items lose their event handlers until blur",
+      "Prepending becomes O(1) instead of O(n)"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "React matches Fiber nodes across renders by `key`. When an item is prepended, index `0` now represents a different data item, but React reuses the existing DOM node and local state that previously belonged to index `0`.",
+    "studyResources": [
+      {
+        "title": "React Docs: Rendering Lists",
+        "url": "https://react.dev/learn/rendering-lists#keeping-list-items-in-order-with-key",
+        "source": "React Docs"
+      }
+    ],
+    "sourceRepo": "sudheerj/reactjs-interview-questions"
+  },
+  {
+    "id": "curated-react-005",
+    "type": "mcq",
+    "title": "React.memo bypassed by inline object props",
+    "difficulty": "medium",
+    "tags": ["react-rendering-perf", "prototypes-this"],
+    "targetSeconds": 90,
+    "promptMarkdown": "Why does `MemoizedChart` still re-render every time `Dashboard` updates `filter`?",
+    "codeSnippet": {
+      "language": "jsx",
+      "code": "const MemoizedChart = React.memo(Chart);\n\nfunction Dashboard() {\n  const [filter, setFilter] = useState('all');\n  return (\n    <>\n      <input value={filter} onChange={(e) => setFilter(e.target.value)} />\n      <MemoizedChart options={{ theme: 'dark' }} />\n    </>\n  );\n}"
+    },
+    "options": [
+      "`React.memo` only checks state, not props",
+      "An inline object literal creates a new reference on every render, failing shallow equality",
+      "`React.memo` requires a custom comparator to ever skip renders",
+      "Sibling `<input>` elements force all children to unmount and remount"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`React.memo` compares previous and next props using `Object.is` shallow equality. `{ theme: 'dark' }` allocates a brand-new object reference on every `Dashboard` render, so `prevProps.options !== nextProps.options`.",
+    "studyResources": [
+      {
+        "title": "React Docs: memo",
+        "url": "https://react.dev/reference/react/memo",
+        "source": "React Docs"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-reactjs-interview-questions"
+  },
+  {
+    "id": "curated-react-006",
+    "type": "mcq",
+    "title": "useLayoutEffect vs useEffect execution order",
+    "difficulty": "hard",
+    "tags": ["react-rendering-perf", "react-hooks-state"],
+    "targetSeconds": 90,
+    "promptMarkdown": "When is `useLayoutEffect` preferred over `useEffect`?",
+    "options": [
+      "For all data-fetching requests so loading spinners never show",
+      "When measuring DOM layout (`getBoundingClientRect`) and synchronously mutating DOM/state before browser paint to avoid visual flicker",
+      "Inside Server Components to prefetch HTML",
+      "Whenever you want an effect to run asynchronously after paint"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`useLayoutEffect` fires synchronously after all DOM mutations but **before** the browser paints the screen. Measuring tooltip coordinates or scroll offsets there avoids a visible layout jump.",
+    "studyResources": [
+      {
+        "title": "React Docs: useLayoutEffect",
+        "url": "https://react.dev/reference/react/useLayoutEffect",
+        "source": "React Docs"
+      }
+    ],
+    "sourceRepo": "sudheerj/reactjs-interview-questions"
+  },
+  {
+    "id": "curated-css-001",
+    "type": "mcq",
+    "title": "CSS specificity calculation showdown",
+    "difficulty": "easy",
+    "tags": ["css-layout-cascade"],
+    "targetSeconds": 60,
+    "promptMarkdown": "Given `<button id=\"save\" class=\"btn primary\">Save</button>`, which selector wins regardless of source order?",
+    "options": [
+      "`button.btn.primary`",
+      "`body div button.primary`",
+      "`#save`",
+      "`[id=\"save\"].btn`"
+    ],
+    "correctIndex": 2,
+    "explanationMarkdown": "`#save` has specificity `(1, 0, 0)` (one ID selector). Attribute selectors like `[id=\"save\"]` have class-level specificity `(0, 2, 0)` with `.btn`, and `button.btn.primary` is `(0, 2, 1)`—both lose to a single ID selector.",
+    "studyResources": [
+      {
+        "title": "MDN: Specificity",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Specificity",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-css-002",
+    "type": "mcq",
+    "title": "Stacking context trap with z-index",
+    "difficulty": "hard",
+    "tags": ["css-layout-cascade"],
+    "targetSeconds": 100,
+    "promptMarkdown": "`.tooltip` has `position: absolute; z-index: 9999;` inside `.card` (`position: relative; z-index: 1;`). `.sidebar` is a sibling of `.card` with `position: relative; z-index: 2;`. Which element paints on top where they overlap?",
+    "codeSnippet": {
+      "language": "css",
+      "code": ".card { position: relative; z-index: 1; }\n.tooltip { position: absolute; z-index: 9999; }\n.sidebar { position: relative; z-index: 2; }"
+    },
+    "options": [
+      "`.tooltip`, because `9999 > 2`",
+      "`.sidebar`, because `.card` creates a stacking context at `z-index: 1` trapping `.tooltip`",
+      "Whichever appears later in the DOM",
+      "`.tooltip`, unless `.sidebar` uses `transform`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "A positioned element with a non-`auto` `z-index` (`.card`) establishes a **stacking context**. Child `z-index` values (`9999`) are only compared within `.card`—against `.sidebar`, the entire `.card` context competes at `z-index: 1` and loses to `2`.",
+    "studyResources": [
+      {
+        "title": "MDN: Stacking context",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_positioned_layout/Understanding_z-index/Stacking_context",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-css-003",
+    "type": "mcq",
+    "title": "Flexbox min-width: auto overflow surprise",
+    "difficulty": "medium",
+    "tags": ["css-layout-cascade"],
+    "targetSeconds": 90,
+    "promptMarkdown": "A flex child contains a long unbroken `<pre>` or `text-overflow: ellipsis` heading, yet it pushes past its container width instead of shrinking. Which CSS rule fixes it?",
+    "options": [
+      "`flex-grow: 0` on the child",
+      "`min-width: 0` on the flex child",
+      "`align-items: stretch` on the flex parent",
+      "`box-sizing: content-box` on the child"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "Flex items default to `min-width: auto`, meaning they refuse to shrink smaller than their minimum intrinsic content size. Setting `min-width: 0` (or `overflow: hidden`) allows the flex item to shrink so truncation/scrolling works.",
+    "studyResources": [
+      {
+        "title": "Web.dev: Flexbox",
+        "url": "https://web.dev/learn/css/flexbox/",
+        "source": "Web.dev"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-css-004",
+    "type": "mcq",
+    "title": "Margin collapsing behavior",
+    "difficulty": "medium",
+    "tags": ["css-layout-cascade"],
+    "targetSeconds": 75,
+    "promptMarkdown": "Two stacked `<p>` blocks in normal flow have `margin-bottom: 24px` on the first and `margin-top: 16px` on the second. What is the vertical space between them?",
+    "options": [
+      "`40px`",
+      "`24px`",
+      "`16px`",
+      "`8px`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "Adjacent vertical margins in normal block flow **collapse** into a single margin equal to the larger of the two (`max(24px, 16px) = 24px`). Flex and grid containers do not collapse child margins.",
+    "studyResources": [
+      {
+        "title": "MDN: Mastering margin collapsing",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_box_model/Mastering_margin_collapsing",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-css-005",
+    "type": "mcq",
+    "title": "CSS :where() vs :is() specificity",
+    "difficulty": "hard",
+    "tags": ["css-layout-cascade"],
+    "targetSeconds": 90,
+    "promptMarkdown": "How does `:where(#header, .card)` differ in specificity from `:is(#header, .card)`?",
+    "options": [
+      "Both take the specificity of `#header` `(1, 0, 0)`",
+      "`:where()` always has `0` specificity, while `:is()` takes the specificity of its highest-specificity argument (`#header`)",
+      "`:is()` has `0` specificity, while `:where()` averages its arguments",
+      "Neither affects specificity; they only filter elements"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`:where()` contributes **zero specificity** `(0, 0, 0)`, making library defaults easy to override. `:is()` adopts the specificity of its most specific selector in the argument list.",
+    "studyResources": [
+      {
+        "title": "MDN: :where()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/:where",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-dom-001",
+    "type": "mcq",
+    "title": "event.target vs event.currentTarget",
+    "difficulty": "easy",
+    "tags": ["dom-events"],
+    "targetSeconds": 60,
+    "promptMarkdown": "A click listener is attached to a `<ul id=\"list\">`. The user clicks a `<span>` nested inside an `<li>`. Inside the handler, what are `e.target` and `e.currentTarget`?",
+    "options": [
+      "Both are `ul#list`",
+      "`e.target` is `span`; `e.currentTarget` is `ul#list`",
+      "`e.target` is `ul#list`; `e.currentTarget` is `span`",
+      "`e.target` is `li`; `e.currentTarget` is `document`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`event.target` always points to the deepest element that originated the event (`span`), whereas `event.currentTarget` points to the element whose listener is currently executing (`ul#list`).",
+    "studyResources": [
+      {
+        "title": "MDN: Event.currentTarget",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Event/currentTarget",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-dom-002",
+    "type": "mcq",
+    "title": "Events that do not bubble in the DOM",
+    "difficulty": "medium",
+    "tags": ["dom-events"],
+    "targetSeconds": 75,
+    "promptMarkdown": "If you use event delegation on a parent `<form>`, which pair of events will NOT bubble up to it natively (unless using capture phase or `focusin`/`focusout`)?",
+    "options": [
+      "`click` and `keydown`",
+      "`focus` and `blur`",
+      "`input` and `change`",
+      "`mouseover` and `mouseout`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`focus` and `blur` do not bubble. For delegated focus tracking on a container, use `focusin` and `focusout` (which bubble) or register the listener in the capture phase (`{ capture: true }`).",
+    "studyResources": [
+      {
+        "title": "MDN: Element focusin event",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/focusin_event",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-dom-003",
+    "type": "mcq",
+    "title": "stopPropagation vs stopImmediatePropagation",
+    "difficulty": "medium",
+    "tags": ["dom-events"],
+    "targetSeconds": 75,
+    "promptMarkdown": "An element has two `click` listeners registered on it (`fn1` then `fn2`), and its parent `<div>` also has a `click` listener. If `fn1` calls `e.stopPropagation()`, what executes?",
+    "options": [
+      "Neither `fn2` nor the parent listener runs",
+      "`fn2` still runs on the same element, but the parent `<div>` listener does not",
+      "Only the parent `<div>` listener runs",
+      "Default browser actions like link navigation are also cancelled"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`stopPropagation()` stops the event from travelling to parent/ancestor nodes, while remaining listeners on the **same** target (`fn2`) still fire. `stopImmediatePropagation()` prevents `fn2` from running as well, and `preventDefault()` cancels browser default behavior.",
+    "studyResources": [
+      {
+        "title": "MDN: Event.stopImmediatePropagation()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Event/stopImmediatePropagation",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "sudheerj/javascript-interview-questions"
+  },
+  {
+    "id": "curated-dom-004",
+    "type": "mcq",
+    "title": "Passive event listeners for scroll performance",
+    "difficulty": "medium",
+    "tags": ["dom-events", "react-rendering-perf"],
+    "targetSeconds": 80,
+    "promptMarkdown": "Why do browsers recommend `{ passive: true }` on `wheel` and `touchstart` listeners?",
+    "options": [
+      "It automatically debounces the callback to 60fps",
+      "It guarantees the handler will not call `preventDefault()`, allowing the compositor thread to scroll immediately without waiting for JS",
+      "It prevents event bubbling to `window`",
+      "It detaches the listener after one invocation"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "Normally, the browser must wait for a `touchstart` or `wheel` handler to finish in case it calls `e.preventDefault()` to cancel scrolling. `{ passive: true }` promises not to cancel scrolling, enabling smooth main-thread-independent scrolling.",
+    "studyResources": [
+      {
+        "title": "MDN: Passive event listeners",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#using_passive_listeners",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-a11y-001",
+    "type": "mcq",
+    "title": "Roving tabindex vs tabIndex={0} in composite widgets",
+    "difficulty": "hard",
+    "tags": ["web-accessibility", "dom-events"],
+    "targetSeconds": 90,
+    "promptMarkdown": "In an accessible WAI-ARIA `tablist` with 8 tabs, how should `tabindex` be managed for keyboard users?",
+    "options": [
+      "Give every tab `tabindex=\"0\"` so Tab moves through all 8 tabs",
+      "Give the active/focused tab `tabindex=\"0\"` and inactive tabs `tabindex=\"-1\"`, moving focus between tabs with Arrow keys",
+      "Give every tab `tabindex=\"1\"` through `tabindex=\"8\"`",
+      "Use `aria-hidden=\"true\"` on inactive tabs"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "Composite widgets like `tablist`, `menu`, and `listbox` use the **roving tabindex** pattern: only one item is in the page Tab sequence (`tabindex=\"0\"`), while siblings have `tabindex=\"-1\"` and are navigated with ArrowLeft/ArrowRight.",
+    "studyResources": [
+      {
+        "title": "MDN: Keyboard-navigable JavaScript widgets",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/Keyboard-navigable_JavaScript_widgets",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-reactjs-interview-questions"
+  },
+  {
+    "id": "curated-a11y-002",
+    "type": "mcq",
+    "title": "aria-live polite vs assertive announcements",
+    "difficulty": "medium",
+    "tags": ["web-accessibility"],
+    "targetSeconds": 75,
+    "promptMarkdown": "You are rendering a toast notification saying `'Progress exported'` while a user is filling out a form. Which `aria-live` attribute should it use?",
+    "options": [
+      "`aria-live=\"off\"`",
+      "`aria-live=\"polite\"`",
+      "`aria-live=\"assertive\"`",
+      "`aria-hidden=\"false\"`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`aria-live=\"polite\"` waits until the screen reader finishes its current announcement before speaking the update. `assertive` interrupts immediately and should be reserved for urgent errors or time-sensitive alerts.",
+    "studyResources": [
+      {
+        "title": "MDN: ARIA live regions",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_Live_Regions",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-a11y-003",
+    "type": "mcq",
+    "title": "Accessible icon-only button labeling",
+    "difficulty": "easy",
+    "tags": ["web-accessibility"],
+    "targetSeconds": 60,
+    "promptMarkdown": "An icon-only close button renders `<button><XIcon /></button>` where `<XIcon />` is an inline `<svg>`. What is required for screen reader accessibility?",
+    "options": [
+      "Nothing, screen readers announce `<svg>` paths automatically",
+      "Add `aria-label=\"Close dialog\"` to `<button>` and `aria-hidden=\"true\"` to the decorative `<svg>`",
+      "Replace `<button>` with `<div role=\"link\">`",
+      "Only add a CSS `:hover` tooltip"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "An icon-only `<button>` has no text node, so its accessible name is empty unless provided via `aria-label` or visually-hidden text. Marking decorative SVGs `aria-hidden=\"true\"` avoids noisy graphics announcements.",
+    "studyResources": [
+      {
+        "title": "Web.dev: Accessible Names and Labels",
+        "url": "https://web.dev/learn/accessibility/aria-html/",
+        "source": "Web.dev"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-a11y-004",
+    "type": "mcq",
+    "title": "Semantic <button> vs <div onClick>",
+    "difficulty": "easy",
+    "tags": ["web-accessibility", "dom-events"],
+    "targetSeconds": 60,
+    "promptMarkdown": "Why is `<div onClick={fn}>Submit</div>` inferior to `<button type=\"button\" onClick={fn}>Submit</button>` even if styled identically?",
+    "options": [
+      "`<div>` cannot receive CSS `cursor: pointer`",
+      "A `<div>` is not focusable via Tab, lacks the `button` role, and does not trigger `onClick` on Enter or Space",
+      "React strips `onClick` from `<div>` elements in strict mode",
+      "`<button>` disables event bubbling automatically"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "Native `<button>` provides keyboard focusability, `button` role semantics, Space/Enter activation, and `disabled` state handling out of the box—remember the first rule of ARIA: prefer native semantic HTML whenever available.",
+    "studyResources": [
+      {
+        "title": "MDN: HTML <button> element",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "yangshun/front-end-interview-handbook"
+  },
+  {
+    "id": "curated-async-001",
+    "type": "mcq",
+    "title": "Microtask vs macrotask execution order",
+    "difficulty": "medium",
+    "tags": ["event-loop-async"],
+    "targetSeconds": 90,
+    "promptMarkdown": "What is the exact console output of this script?",
+    "codeSnippet": {
+      "language": "javascript",
+      "code": "console.log('1');\nsetTimeout(() => console.log('2'), 0);\nPromise.resolve().then(() => console.log('3'));\nqueueMicrotask(() => console.log('4'));\nconsole.log('5');"
+    },
+    "options": [
+      "`1, 5, 2, 3, 4`",
+      "`1, 5, 3, 4, 2`",
+      "`1, 3, 4, 5, 2`",
+      "`1, 2, 3, 4, 5`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "Synchronous code runs first (`1`, `5`). Before moving to the next macrotask (`setTimeout` -> `2`), the engine drains the entire **microtask queue** in FIFO order (`Promise.then` -> `3`, `queueMicrotask` -> `4`).",
+    "studyResources": [
+      {
+        "title": "MDN: Microtask guide",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "sudheerj/javascript-interview-questions"
+  },
+  {
+    "id": "curated-async-002",
+    "type": "mcq",
+    "title": "Promise.all vs Promise.allSettled on rejection",
+    "difficulty": "easy",
+    "tags": ["event-loop-async"],
+    "targetSeconds": 60,
+    "promptMarkdown": "You pass `[Promise.resolve(1), Promise.reject('err'), Promise.resolve(3)]` to `Promise.all` and `Promise.allSettled`. How do they behave?",
+    "options": [
+      "Both resolve with partial results",
+      "`Promise.all` short-circuits and rejects with `'err'`; `Promise.allSettled` resolves with all 3 status descriptors",
+      "`Promise.all` waits for all 3 and throws an `AggregateError`",
+      "`Promise.allSettled` rejects with `'err'`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`Promise.all` fails fast—as soon as any input promise rejects, the returned promise rejects with that reason. `Promise.allSettled` always waits for every promise to settle and resolves to `{ status: 'fulfilled' | 'rejected', ... }` objects.",
+    "studyResources": [
+      {
+        "title": "MDN: Promise.allSettled()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  },
+  {
+    "id": "curated-proto-001",
+    "type": "mcq",
+    "title": "Arrow function `this` inside an object method",
+    "difficulty": "easy",
+    "tags": ["prototypes-this"],
+    "targetSeconds": 60,
+    "promptMarkdown": "What does `user.greet()` return in strict mode?",
+    "codeSnippet": {
+      "language": "javascript",
+      "code": "'use strict';\nconst user = {\n  name: 'Lin',\n  greet: () => this?.name ?? 'missing',\n};"
+    },
+    "options": [
+      "`'Lin'`",
+      "`'missing'`",
+      "Throws a `SyntaxError`",
+      "`'user'`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "Arrow functions do not bind their own `this`; they lexically inherit `this` from the enclosing scope (module/global scope where `this` is `undefined` in strict ES modules), not from `user`.",
+    "studyResources": [
+      {
+        "title": "MDN: Arrow function expressions",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "sudheerj/javascript-interview-questions"
+  },
+  {
+    "id": "curated-proto-002",
+    "type": "mcq",
+    "title": "Precedence of explicit bind vs new operator",
+    "difficulty": "hard",
+    "tags": ["prototypes-this"],
+    "targetSeconds": 90,
+    "promptMarkdown": "What is logged by `console.log(instance.x)`?",
+    "codeSnippet": {
+      "language": "javascript",
+      "code": "function Foo(x) {\n  this.x = x;\n}\nconst BoundFoo = Foo.bind({ x: 99 });\nconst instance = new BoundFoo(42);\nconsole.log(instance.x);"
+    },
+    "options": [
+      "`99`",
+      "`42`",
+      "`undefined`",
+      "Throws a `TypeError`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "The `new` operator has **higher binding precedence** than explicit `.bind()`. Calling `new BoundFoo(42)` creates a fresh instance object for `this`, overriding `{ x: 99 }` and setting `instance.x = 42`.",
+    "studyResources": [
+      {
+        "title": "MDN: Function.prototype.bind()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "sudheerj/javascript-interview-questions"
+  },
+  {
+    "id": "curated-closure-001",
+    "type": "mcq",
+    "title": "Loop var vs let closure capture",
+    "difficulty": "easy",
+    "tags": ["closures-scope", "event-loop-async"],
+    "targetSeconds": 60,
+    "promptMarkdown": "What does this snippet log?",
+    "codeSnippet": {
+      "language": "javascript",
+      "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}"
+    },
+    "options": [
+      "`0, 1, 2`",
+      "`3, 3, 3`",
+      "`0, 0, 0`",
+      "`undefined, undefined, undefined`"
+    ],
+    "correctIndex": 1,
+    "explanationMarkdown": "`var` is function/global-scoped, so all three callbacks share the same `i` binding. After the loop finishes (`i === 3`), the callbacks run and log `3, 3, 3`. Using `let` creates a fresh lexical binding per iteration.",
+    "studyResources": [
+      {
+        "title": "MDN: Closures",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures",
+        "source": "MDN"
+      }
+    ],
+    "sourceRepo": "greatfrontend/top-javascript-interview-questions"
+  }
+]

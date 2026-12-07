@@ -1,0 +1,95 @@
+import type { SyncSourceDefinition } from '@/types/schema';
+
+export const GITHUB_QUESTION_SOURCES: SyncSourceDefinition[] = [
+  {
+    id: 'lydia-hallie-js',
+    name: 'Lydia Hallie — JS Questions',
+    repo: 'lydiahallie/javascript-questions',
+    license: 'MIT',
+    description: '150+ JavaScript output-prediction MCQs with detailed explanations.',
+    rawUrls: [
+      'https://raw.githubusercontent.com/lydiahallie/javascript-questions/master/README.md',
+    ],
+    adapter: 'lydia-hallie-mcq',
+    defaultTags: ['closures-scope', 'prototypes-this', 'event-loop-async', 'js-builtins-polyfills'],
+    runtimeSyncSupported: true,
+  },
+  {
+    id: 'sudheerj-js',
+    name: 'SudheerJ — JS Interview Questions',
+    repo: 'sudheerj/javascript-interview-questions',
+    license: 'MIT',
+    description: 'Deep JavaScript Q&A covering scope, prototypes, async, and browser APIs.',
+    rawUrls: [
+      'https://raw.githubusercontent.com/sudheerj/javascript-interview-questions/master/README.md',
+    ],
+    adapter: 'handbook-qa',
+    defaultTags: ['closures-scope', 'prototypes-this', 'js-builtins-polyfills'],
+    runtimeSyncSupported: false,
+  },
+  {
+    id: 'sudheerj-react',
+    name: 'SudheerJ — React Interview Questions',
+    repo: 'sudheerj/reactjs-interview-questions',
+    license: 'MIT',
+    description: 'Comprehensive React hooks, state, reconciliation, and performance Q&A.',
+    rawUrls: [
+      'https://raw.githubusercontent.com/sudheerj/reactjs-interview-questions/master/README.md',
+    ],
+    adapter: 'handbook-qa',
+    defaultTags: ['react-hooks-state', 'react-rendering-perf'],
+    runtimeSyncSupported: false,
+  },
+  {
+    id: 'greatfrontend-js',
+    name: 'GreatFrontEnd — Top JS Questions',
+    repo: 'greatfrontend/top-javascript-interview-questions',
+    license: 'MIT',
+    description: 'Curated JavaScript utilities, polyfills, and core language concepts.',
+    rawUrls: [
+      'https://raw.githubusercontent.com/greatfrontend/top-javascript-interview-questions/main/README.md',
+    ],
+    adapter: 'handbook-qa',
+    defaultTags: ['js-builtins-polyfills', 'closures-scope', 'event-loop-async'],
+    runtimeSyncSupported: false,
+  },
+  {
+    id: 'greatfrontend-react',
+    name: 'GreatFrontEnd — Top React Questions',
+    repo: 'greatfrontend/top-reactjs-interview-questions',
+    license: 'MIT',
+    description: 'Curated React component design, hooks, and rendering questions.',
+    rawUrls: [
+      'https://raw.githubusercontent.com/greatfrontend/top-reactjs-interview-questions/main/README.md',
+    ],
+    adapter: 'handbook-qa',
+    defaultTags: ['react-hooks-state', 'react-rendering-perf', 'web-accessibility'],
+    runtimeSyncSupported: false,
+  },
+  {
+    id: 'front-end-handbook',
+    name: 'Front-End Interview Handbook',
+    repo: 'yangshun/front-end-interview-handbook',
+    license: 'MIT',
+    description: 'HTML, CSS layout & cascade, DOM events, accessibility, and JS fundamentals.',
+    rawUrls: [
+      'https://raw.githubusercontent.com/yangshun/front-end-interview-handbook/main/README.md',
+    ],
+    adapter: 'handbook-qa',
+    defaultTags: ['css-layout-cascade', 'dom-events', 'web-accessibility'],
+    runtimeSyncSupported: false,
+  },
+  {
+    id: 'frontend-mini-challenges',
+    name: 'Frontend Mini Challenges',
+    repo: 'sadanandpai/frontend-mini-challenges',
+    license: 'MIT',
+    description: 'Vanilla JS and React UI component coding challenges paired with Sandpack Jest suites.',
+    rawUrls: [
+      'https://raw.githubusercontent.com/sadanandpai/frontend-mini-challenges/main/README.md',
+    ],
+    adapter: 'handbook-qa',
+    defaultTags: ['dom-events', 'css-layout-cascade', 'react-hooks-state', 'web-accessibility'],
+    runtimeSyncSupported: false,
+  },
+];
