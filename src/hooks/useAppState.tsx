@@ -193,7 +193,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     const a = document.createElement('a');
     const dateSlug = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `feforge-progress-${dateSlug}.json`;
+    a.download = `mock-up-progress-${dateSlug}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }, [storageState]);

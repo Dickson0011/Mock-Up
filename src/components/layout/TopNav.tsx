@@ -142,7 +142,7 @@ export function TopNav({
         >
           <Terminal className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
           <span className="font-mono text-base font-medium text-neutral-50">
-            FE<span className="text-red-500">//</span>FORGE
+            MOCK<span className="text-red-500">//</span>UP
           </span>
         </button>
 

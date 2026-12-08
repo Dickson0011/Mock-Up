@@ -216,10 +216,10 @@ export function exportStateJson(state: AppStorageState): string {
 export function importStateJson(rawJson: string): AppStorageState {
   const parsed = JSON.parse(rawJson) as Partial<AppStorageState>;
   if (!parsed || typeof parsed !== 'object' || parsed.version !== 1) {
-    throw new Error('Invalid FE//Forge backup format: expected version 1 JSON.');
+    throw new Error('Invalid Mock Up backup format: expected version 1 JSON.');
   }
   if (!Array.isArray(parsed.attempts) || !parsed.tagStats) {
-    throw new Error('Invalid FE//Forge backup: missing attempts or tagStats.');
+    throw new Error('Invalid Mock Up backup: missing attempts or tagStats.');
   }
   return normalizeStorageState(parsed);
 }
